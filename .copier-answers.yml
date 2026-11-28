@@ -1,0 +1,10 @@
+# Changes here will be overwritten by Copier; do NOT edit manually.
+_commit: v0.0.13
+_src_path: gh:davyddd/dd-lib-stub
+copyright_year: 2026
+max_python_version: '3.15'
+min_python_version: '3.11'
+package_description: 'SQLModel helpers: a base model with naming conventions, filter and update contracts, keyset pagination'
+package_keywords: python, ddsqlmodel, sqlmodel, sqlalchemy, postgresql, asyncio, orm, filtering, lookups, pagination, keyset pagination, cursor, pydantic
+package_name: ddsqlmodel
+test_matrix: '{"sqlmodel": ["sqlmodel<0.0.38", "sqlmodel<0.0.51"], "sqlalchemy": ["sqlalchemy<2.1", "sqlalchemy<2.2"], "exclude": [{"sqlmodel": "sqlmodel<0.0.38", "sqlalchemy": "sqlalchemy<2.2"}]}'

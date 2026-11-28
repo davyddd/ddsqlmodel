@@ -1,0 +1,7 @@
+services:
+    ddsqlmodel:
+        build:
+            context: ./
+            dockerfile: ./Dockerfile
+        volumes:
+            - .:/src

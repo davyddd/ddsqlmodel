@@ -1,0 +1,21 @@
+name: Quality Assurance
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+        branches:
+            - main
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    quality-assurance:
+        uses: davyddd/dd-lib-stub/.github/workflows/quality_assurance.yml@v0.0.13
+        with:
+            test-matrix: '{"python-version": ["3.11", "3.12", "3.13", "3.14", "3.15"], "sqlmodel": ["sqlmodel<0.0.38", "sqlmodel<0.0.51"], "sqlalchemy": ["sqlalchemy<2.1", "sqlalchemy<2.2"], "exclude": [{"sqlmodel": "sqlmodel<0.0.38", "sqlalchemy": "sqlalchemy<2.2"}]}'
+            default-python-version: '3.15'
+        secrets: inherit
