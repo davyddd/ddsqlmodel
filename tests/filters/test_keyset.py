@@ -52,6 +52,23 @@ class TestBuild(TestCase):
         with self.assertRaisesRegex(ValueError, "Ordering '-budget' is not one of"):
             build(CampaignFilterParams(ordering='-budget'))
 
+    def test_contract_without_ordering_fields_takes_no_ordering(self):
+        # Act & Assert: any column could be named otherwise, and its values would end up in the cursors
+        with self.assertRaisesRegex(ValueError, "Ordering 'budget' is not one of"):
+            build(FilterParams(ordering='budget'))
+
+    def test_default_ordering_needs_no_ordering_fields(self):
+        # Arrange
+        params_class = FilterParams.build('NewestFirst', default_ordering='-created_at')
+
+        # Act
+        keyset = build(params_class())
+
+        # Assert
+        self.assertEqual((keyset.fields, keyset.descending), (('created_at', 'campaign_id'), True))
+        with self.assertRaisesRegex(ValueError, "Ordering 'created_at' is not one of"):
+            build(params_class(ordering='created_at'))
+
     def test_composite_primary_key_is_refused(self):
         # Act & Assert
         with self.assertRaisesRegex(ValueError, 'Keyset paging requires a single-column primary key on MembershipModel'):
@@ -172,6 +189,14 @@ class TestTokens(TestCase):
         # Act & Assert
         self.assertEqual(value_to_token(key_column, value), token)
         self.assertEqual(token_to_value(key_column, token), value)
+
+    def test_token_that_is_no_decimal_is_refused(self):
+        # Arrange: `Decimal('abc')` raises an ArithmeticError, not a ValueError
+        keyset = Keyset(fields=('c',), columns=(column('c', Numeric),), descending=False)
+
+        # Act & Assert
+        with self.assertRaisesRegex(ValueError, 'Cannot decode cursor'):
+            keyset.decode_cursor(f'n.{keyset.fingerprint}.abc')
 
     def test_token_of_a_string_holds_no_separator(self):
         # Act & Assert

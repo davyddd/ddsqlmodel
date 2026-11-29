@@ -68,9 +68,12 @@ class Keyset:
 
     @classmethod
     def build(cls, model: Any, params: FilterParams, resolve_column: Callable[[str], Any]) -> Self:
-        ordering = params.ordering or type(params).default_ordering
+        default_ordering = type(params).default_ordering
+        ordering = params.ordering or default_ordering
         ordering_fields = type(params).ordering_fields
-        if ordering and ordering_fields and ordering.lstrip('-') not in ordering_fields:
+        # Only what the contract names: an ordering field, or its default ordering. Any other column would be
+        # sorted by and its values written into the cursors.
+        if ordering and ordering != default_ordering and ordering.lstrip('-') not in ordering_fields:
             raise ValueError(f"Ordering '{ordering}' is not one of {ordering_fields}")
         primary_key = sqlalchemy_inspect(model).primary_key
         if len(primary_key) != 1:
@@ -117,7 +120,7 @@ class Keyset:
         tokens, direction = decode_cursor(cursor, self.fingerprint, len(self.fields))
         try:
             anchor = [token_to_value(column, token) for column, token in zip(self.columns, tokens, strict=True)]
-        except (ValueError, TypeError, OverflowError):
+        except (ValueError, TypeError, ArithmeticError):  # an OverflowError and `Decimal('abc')` are ArithmeticErrors
             raise ValueError('Cannot decode cursor') from None
         return anchor, direction == 'prev'
 

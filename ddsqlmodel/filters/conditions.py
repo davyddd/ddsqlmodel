@@ -2,7 +2,7 @@ import operator
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import TypeDecorator, false, func, or_
+from sqlalchemy import BigInteger, Integer, SmallInteger, TypeDecorator, false, func, or_
 
 from ddsqlmodel.filters.lookups import Lookup, SearchType
 
@@ -23,10 +23,14 @@ def get_python_type(column: Any) -> type:
     The Python type of the values of a column. A `TypeDecorator` (SQLModel's `AutoString`, the type of a `str`
     field, is one) does not report it, so the type it wraps is asked.
     """
+    return _get_column_type(column).python_type
+
+
+def _get_column_type(column: Any) -> Any:
     column_type = column.type
     if isinstance(column_type, TypeDecorator):
         column_type = column_type.impl_instance
-    return column_type.python_type
+    return column_type
 
 
 def build_lookup_condition(column: Any, lookup: Lookup, value: Any) -> Any:
@@ -57,8 +61,8 @@ def build_lookup_condition(column: Any, lookup: Lookup, value: Any) -> Any:
 def build_search_condition(columns: Iterable[tuple[Any, SearchType]], term: str) -> Any:
     """
     One term against every search column, joined with OR. ILIKE is a case-insensitive substring, matched
-    literally. EXACT casts the term to the column type (a UUID, an integer); a column that cannot take the term
-    is skipped, and a term no column can take matches nothing.
+    literally. EXACT casts the term to the column type (a UUID, an integer); a column that cannot take the term,
+    a number out of its range included, is skipped, and a term no column can take matches nothing.
     """
     conditions = []
     for column, search_type in columns:
@@ -67,12 +71,25 @@ def build_search_condition(columns: Iterable[tuple[Any, SearchType]], term: str)
         elif search_type is SearchType.EXACT:
             try:
                 value = get_python_type(column)(term)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, ArithmeticError):  # `Decimal('abc')` raises an ArithmeticError
                 continue
-            conditions.append(column == value)
+            if _fits_column(column, value):
+                conditions.append(column == value)
         else:
             raise ValueError(f"Search type '{search_type}' is not supported")
     return or_(*conditions) if conditions else false()
+
+
+def _fits_column(column: Any, value: Any) -> bool:
+    """
+    Whether a search term cast to the column type can be compared with the column. An integer outside the range
+    of the column's type cannot: the database refuses the whole statement instead of finding no row.
+    """
+    column_type = _get_column_type(column)
+    if not isinstance(column_type, Integer):
+        return True
+    bits = 16 if isinstance(column_type, SmallInteger) else 64 if isinstance(column_type, BigInteger) else 32
+    return -(2 ** (bits - 1)) <= value < 2 ** (bits - 1)
 
 
 __all__ = ('build_lookup_condition', 'build_search_condition', 'get_python_type')
