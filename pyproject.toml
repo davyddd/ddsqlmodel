@@ -1,7 +1,7 @@
 [project]
 name = "ddsqlmodel"
 description = "SQLModel helpers: a base model with naming conventions, filter and update contracts, keyset pagination"
-version = "0.0.1"
+version = "0.0.2"
 authors = [{ name = "davyddd" }]
 license = "MIT"
 license-files = ["LICENSE"]
