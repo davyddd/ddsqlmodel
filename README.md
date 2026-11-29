@@ -169,7 +169,9 @@ A lookup is the suffix of the generated field, `<field>__<lookup>`; `EXACT` is t
 - `NE` and `NOT_IN` count a row with `NULL` as different, as Python does; a plain `<>` or `NOT IN` would drop it.
 - The substring lookups match the value literally: `%` and `_` in it are not wildcards.
 - A list is accepted only through `IN` and `NOT_IN`: a bare field given a list raises `ValueError`.
-- `ordering_fields` needs a `default_ordering` among them; a leading `-` is descending.
+- `ordering_fields` needs a `default_ordering` among them; a leading `-` is descending. An `ordering` is taken
+  only from `ordering_fields`, in either direction, or as the `default_ordering` itself: a contract that declares
+  no ordering fields takes no other ordering.
 - Search is one term matched against every search field, joined with `OR`: `ILIKE` is a case-insensitive
   substring, matched literally; `EXACT` casts the term to the column type (a UUID, an integer) and skips the
   column when the term cannot be cast. A term no column can take matches nothing.
@@ -241,7 +243,8 @@ unique tiebreaker, both running in the ordering's direction, so the anchor is on
 - One extra row is fetched to know whether the list goes on: `next_cursor` is `None` on the last page,
   `prev_cursor` is `None` on the first.
 - The cursor is opaque and URL-safe. A malformed one, or one built for another ordering, raises `ValueError`, and
-  so does an `ordering` outside `ordering_fields`.
+  so does an `ordering` the contract does not name. The cursor carries the values of the key of its row, the
+  ordering column and the primary key, encoded but not encrypted: order by columns the client may see.
 - `ddsqlmodel.filters.keyset.Keyset` is the key itself: it orders and anchors a statement, reads a cursor and writes
   one. `FilterSet` builds it from the params; it is there for a query `FilterSet` does not cover.
 - The model needs a single-column primary key; keys may be datetimes, UUIDs, strings and numbers.
