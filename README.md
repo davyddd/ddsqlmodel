@@ -174,7 +174,8 @@ A lookup is the suffix of the generated field, `<field>__<lookup>`; `EXACT` is t
   no ordering fields takes no other ordering.
 - Search is one term matched against every search field, joined with `OR`: `ILIKE` is a case-insensitive
   substring, matched literally; `EXACT` casts the term to the column type (a UUID, an integer) and skips the
-  column when the term cannot be cast. A term no column can take matches nothing.
+  column when the term cannot be cast or, for an integer, is out of the range of the column. A term no column
+  can take matches nothing.
 
 Every instance also carries the query fields `ordering`, `search`, `limit`, `page` (from 1) and `cursor`;
 `page_size` is `limit` or `DEFAULT_LIMIT` (20), `offset` is derived from `page`, and `values` are the filled filter

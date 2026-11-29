@@ -120,7 +120,7 @@ class Keyset:
         tokens, direction = decode_cursor(cursor, self.fingerprint, len(self.fields))
         try:
             anchor = [token_to_value(column, token) for column, token in zip(self.columns, tokens, strict=True)]
-        except (ValueError, TypeError, OverflowError):
+        except (ValueError, TypeError, ArithmeticError):  # an OverflowError and `Decimal('abc')` are ArithmeticErrors
             raise ValueError('Cannot decode cursor') from None
         return anchor, direction == 'prev'
 

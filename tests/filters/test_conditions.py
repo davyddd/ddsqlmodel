@@ -2,7 +2,7 @@ from unittest import TestCase
 from uuid import UUID
 
 from parameterized import parameterized
-from sqlalchemy import Integer, String, Uuid, column
+from sqlalchemy import BigInteger, Integer, Numeric, SmallInteger, String, Uuid, column
 
 from ddsqlmodel.filters.conditions import build_lookup_condition, build_search_condition, get_python_type
 from ddsqlmodel.filters.lookups import Lookup, SearchType
@@ -81,6 +81,34 @@ class TestSearchCondition(TestCase):
         # Act & Assert
         self.assertEqual(as_postgres(build_search_condition([(BUDGET, SearchType.EXACT)], 'thirty')), 'false')
         self.assertEqual(as_postgres(build_search_condition([], 'thirty')), 'false')
+
+    def test_exact_skips_a_number_out_of_the_range_of_the_column(self):
+        # Act: the database would refuse the statement for a number an integer column cannot hold
+        condition = build_search_condition([(BUDGET, SearchType.EXACT), (NAME, SearchType.ILIKE)], '79261234567')
+
+        # Assert
+        self.assertNotIn('budget', as_postgres(condition))
+        self.assertEqual(condition.compile().params, {'name_1': '79261234567'})
+        self.assertEqual(as_postgres(build_search_condition([(BUDGET, SearchType.EXACT)], '79261234567')), 'false')
+
+    @parameterized.expand(
+        [
+            (SmallInteger, 32767, 32768),
+            (Integer, 2147483647, 2147483648),
+            (BigInteger, 9223372036854775807, 9223372036854775808),
+        ]
+    )
+    def test_exact_takes_an_integer_up_to_the_edge_of_the_column_type(self, column_type, largest, too_large):
+        # Arrange
+        columns = [(column('c', column_type), SearchType.EXACT)]
+
+        # Act & Assert
+        for term, taken in ((largest, True), (-largest - 1, True), (too_large, False), (-too_large - 1, False)):
+            self.assertEqual(as_postgres(build_search_condition(columns, str(term))) != 'false', taken, term)
+
+    def test_exact_skips_a_decimal_column_given_no_number(self):
+        # Act & Assert
+        self.assertEqual(as_postgres(build_search_condition([(column('price', Numeric), SearchType.EXACT)], 'abc')), 'false')
 
     def test_unknown_search_type_is_refused(self):
         # Act & Assert

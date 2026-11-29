@@ -190,6 +190,14 @@ class TestTokens(TestCase):
         self.assertEqual(value_to_token(key_column, value), token)
         self.assertEqual(token_to_value(key_column, token), value)
 
+    def test_token_that_is_no_decimal_is_refused(self):
+        # Arrange: `Decimal('abc')` raises an ArithmeticError, not a ValueError
+        keyset = Keyset(fields=('c',), columns=(column('c', Numeric),), descending=False)
+
+        # Act & Assert
+        with self.assertRaisesRegex(ValueError, 'Cannot decode cursor'):
+            keyset.decode_cursor(f'n.{keyset.fingerprint}.abc')
+
     def test_token_of_a_string_holds_no_separator(self):
         # Act & Assert
         self.assertNotIn('.', value_to_token(CampaignModel.name, 'a.b.c'))
